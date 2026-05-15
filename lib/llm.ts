@@ -1,0 +1,141 @@
+import type { ResearchMode } from "@/lib/types";
+
+interface JsonRequest<T> {
+  system: string;
+  prompt: string;
+  fallback: T;
+  temperature?: number;
+}
+
+interface LlmResult<T> {
+  data: T;
+  mode: ResearchMode;
+  warning?: string;
+}
+
+const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function extractTextFromResponse(payload: unknown): string | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  if (typeof payload.output_text === "string") {
+    return payload.output_text;
+  }
+
+  const output = payload.output;
+  if (!Array.isArray(output)) {
+    return null;
+  }
+
+  const parts: string[] = [];
+
+  for (const item of output) {
+    if (!isRecord(item) || !Array.isArray(item.content)) {
+      continue;
+    }
+
+    for (const content of item.content) {
+      if (isRecord(content) && typeof content.text === "string") {
+        parts.push(content.text);
+      }
+    }
+  }
+
+  return parts.length > 0 ? parts.join("\n") : null;
+}
+
+function parseJsonPayload<T>(text: string): T {
+  const trimmed = text.trim();
+  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+  const jsonText = fencedMatch?.[1] ?? trimmed;
+
+  return JSON.parse(jsonText) as T;
+}
+
+export async function generateJson<T>({
+  system,
+  prompt,
+  fallback,
+  temperature = 0.2,
+}: JsonRequest<T>): Promise<LlmResult<T>> {
+  const apiKey = process.env.OPENAI_API_KEY;
+
+  if (!apiKey) {
+    return {
+      data: fallback,
+      mode: "mock",
+      warning: "OPENAI_API_KEY is not configured; using deterministic mock LLM output.",
+    };
+  }
+
+  try {
+    const response = await fetch(OPENAI_RESPONSES_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
+        temperature,
+        input: [
+          {
+            role: "system",
+            content: [
+              {
+                type: "input_text",
+                text: `${system}\nReturn only valid JSON. Do not include markdown fences or commentary.`,
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "input_text",
+                text: prompt,
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      return {
+        data: fallback,
+        mode: "degraded",
+        warning: `OpenAI request failed with ${response.status}: ${errorText.slice(0, 180)}`,
+      };
+    }
+
+    const payload: unknown = await response.json();
+    const text = extractTextFromResponse(payload);
+
+    if (!text) {
+      return {
+        data: fallback,
+        mode: "degraded",
+        warning: "OpenAI response did not include parseable text; using fallback output.",
+      };
+    }
+
+    return {
+      data: parseJsonPayload<T>(text),
+      mode: "live",
+    };
+  } catch (error) {
+    return {
+      data: fallback,
+      mode: "degraded",
+      warning: error instanceof Error ? error.message : "Unknown OpenAI adapter error.",
+    };
+  }
+}
