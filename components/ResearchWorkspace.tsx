@@ -88,6 +88,7 @@ export function ResearchWorkspace() {
   const [isLoading, setIsLoading] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [lastQuery, setLastQuery] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoading) {
@@ -111,6 +112,7 @@ export function ResearchWorkspace() {
   }, [elapsedMs, isLoading, session]);
 
   async function runResearch(query: string) {
+    setLastQuery(query);
     setIsLoading(true);
     setElapsedMs(0);
     setError(null);
@@ -177,7 +179,15 @@ export function ResearchWorkspace() {
               <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-red-400/30 bg-red-400/15">
                 <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
               </span>
-              {error}
+              <span className="flex-1">{error}</span>
+              {lastQuery && (
+                <button
+                  onClick={() => runResearch(lastQuery)}
+                  className="rounded-md bg-red-500/20 px-3 py-1.5 text-xs text-red-100 hover:bg-red-500/30"
+                >
+                  Retry
+                </button>
+              )}
             </section>
           )}
           <FinalAnswer session={session} isLoading={isLoading} />

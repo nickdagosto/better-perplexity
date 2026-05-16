@@ -38,23 +38,50 @@ function withTimeout(ms: number) {
   };
 }
 
-async function fetchJson(url: string, init?: RequestInit) {
-  const timeout = withTimeout(10000);
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-  try {
-    const response = await fetch(url, {
-      ...init,
-      signal: timeout.signal,
-    });
+async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
+  let lastError: Error = new Error("No fetch attempts made.");
 
-    if (!response.ok) {
-      throw new Error(`Search provider returned ${response.status}`);
+  for (let attempt = 0; attempt <= 2; attempt++) {
+    const { signal, clear } = withTimeout(10000);
+
+    try {
+      const response = await fetch(url, { ...init, signal });
+
+      if (response.status === 429) {
+        const retryAfter = response.headers.get("Retry-After");
+        const delayMs = retryAfter
+          ? Math.min(parseInt(retryAfter, 10) * 1000, 30000)
+          : Math.min(1000 * 2 ** attempt, 10000);
+        lastError = new Error("Search provider rate limited (429).");
+        clear();
+        await sleep(delayMs);
+        continue;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Search provider returned ${response.status}.`);
+      }
+
+      return (await response.json()) as unknown;
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new Error("Search provider request timed out.");
+      }
+      lastError = error instanceof Error ? error : new Error("Unknown search error.");
+      if (attempt < 2) {
+        clear();
+        await sleep(Math.min(500 * 2 ** attempt, 5000));
+      }
+    } finally {
+      clear();
     }
-
-    return (await response.json()) as unknown;
-  } finally {
-    timeout.clear();
   }
+
+  throw lastError;
 }
 
 function getTavilyAdapter(apiKey: string): SearchAdapter {

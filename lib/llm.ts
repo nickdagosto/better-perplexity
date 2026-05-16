@@ -15,6 +15,10 @@ interface LlmResult<T> {
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -74,68 +78,85 @@ export async function generateJson<T>({
     };
   }
 
-  try {
-    const response = await fetch(OPENAI_RESPONSES_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
-        temperature,
-        input: [
+  const body = JSON.stringify({
+    model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
+    temperature,
+    input: [
+      {
+        role: "system",
+        content: [
           {
-            role: "system",
-            content: [
-              {
-                type: "input_text",
-                text: `${system}\nReturn only valid JSON. Do not include markdown fences or commentary.`,
-              },
-            ],
-          },
-          {
-            role: "user",
-            content: [
-              {
-                type: "input_text",
-                text: prompt,
-              },
-            ],
+            type: "input_text",
+            text: `${system}\nReturn only valid JSON. Do not include markdown fences or commentary.`,
           },
         ],
-      }),
-    });
+      },
+      {
+        role: "user",
+        content: [{ type: "input_text", text: prompt }],
+      },
+    ],
+  });
 
-    if (!response.ok) {
-      const errorText = await response.text();
+  for (let attempt = 0; attempt <= 2; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    try {
+      const response = await fetch(OPENAI_RESPONSES_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body,
+        signal: controller.signal,
+      });
+
+      if (response.status === 429) {
+        const retryAfter = response.headers.get("Retry-After");
+        const delayMs = retryAfter
+          ? Math.min(parseInt(retryAfter, 10) * 1000, 60000)
+          : Math.min(2000 * 2 ** attempt, 30000);
+        clearTimeout(timeoutId);
+        if (attempt < 2) {
+          await sleep(delayMs);
+          continue;
+        }
+        return { data: fallback, mode: "degraded", warning: "OpenAI rate limited; retry limit reached." };
+      }
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        return {
+          data: fallback,
+          mode: "degraded",
+          warning: `OpenAI request failed with ${response.status}: ${errorText.slice(0, 180)}`,
+        };
+      }
+
+      const payload: unknown = await response.json();
+      const text = extractTextFromResponse(payload);
+
+      if (!text) {
+        return {
+          data: fallback,
+          mode: "degraded",
+          warning: "OpenAI response did not include parseable text; using fallback output.",
+        };
+      }
+
+      return { data: parseJsonPayload<T>(text), mode: "live" };
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return { data: fallback, mode: "degraded", warning: "OpenAI request timed out after 30s." };
+      }
       return {
         data: fallback,
         mode: "degraded",
-        warning: `OpenAI request failed with ${response.status}: ${errorText.slice(0, 180)}`,
+        warning: error instanceof Error ? error.message : "Unknown OpenAI adapter error.",
       };
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    const payload: unknown = await response.json();
-    const text = extractTextFromResponse(payload);
-
-    if (!text) {
-      return {
-        data: fallback,
-        mode: "degraded",
-        warning: "OpenAI response did not include parseable text; using fallback output.",
-      };
-    }
-
-    return {
-      data: parseJsonPayload<T>(text),
-      mode: "live",
-    };
-  } catch (error) {
-    return {
-      data: fallback,
-      mode: "degraded",
-      warning: error instanceof Error ? error.message : "Unknown OpenAI adapter error.",
-    };
   }
+
+  return { data: fallback, mode: "degraded", warning: "OpenAI request failed after retries." };
 }
