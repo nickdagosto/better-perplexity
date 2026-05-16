@@ -1,6 +1,6 @@
 "use client";
 
-import { BrainCircuit, Command, FileSearch, Network } from "lucide-react";
+import { BrainCircuit } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AgentActivityPanel } from "@/components/AgentActivityPanel";
 import { FinalAnswer } from "@/components/FinalAnswer";
@@ -141,39 +141,28 @@ export function ResearchWorkspace() {
 
   return (
     <main className="relative z-10 min-h-screen">
-      <header className="border-b border-white/10 bg-black/20">
-        <div className="mx-auto grid max-w-7xl gap-4 px-4 py-6 md:px-6">
-          <div className="grid gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-white/50">
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                <Command className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                Better-Perplexity
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                <Network className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-                Parallel agents
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                <BrainCircuit className="h-3.5 w-3.5 text-violet" aria-hidden="true" />
-                Typed agents
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                <FileSearch className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                Source grading
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                <Command className="h-3.5 w-3.5 text-ember" aria-hidden="true" />
-                Brief export
-              </span>
+      {/* Header */}
+      <header className="relative overflow-hidden border-b border-white/[0.06]">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-signal/[0.05] via-transparent to-ember/[0.04]" />
+        <div className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-4 md:px-8">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-signal/25 bg-gradient-to-br from-signal/15 to-transparent">
+              <span className="font-mono text-[11px] font-bold tracking-tight text-signal">BP</span>
             </div>
             <div>
-              <h1 className="text-3xl font-semibold leading-tight text-white md:text-5xl">
-                Multi-Agent Research Workspace
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/60 md:text-base">
-                A cited research console that splits retrieval, critique, analysis, and
-                synthesis into visible specialist work.
-              </p>
+              <h1 className="text-sm font-semibold leading-tight text-white">Better Perplexity</h1>
+              <p className="text-[11px] leading-tight text-white/35">Multi-agent research workspace</p>
+            </div>
+          </div>
+
+          <div className="hidden items-center gap-4 md:flex">
+            <div className="flex items-center gap-2 font-mono text-[11px] text-white/30">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal" />
+              4 AGENTS READY
+            </div>
+            <div className="flex items-center gap-1.5 rounded-md border border-white/[0.07] bg-white/[0.025] px-3 py-1.5 font-mono text-[11px] text-white/20">
+              <BrainCircuit className="h-3 w-3" aria-hidden="true" />
+              RESEARCH CONSOLE
             </div>
           </div>
         </div>
@@ -181,10 +170,13 @@ export function ResearchWorkspace() {
 
       <ResearchInput isLoading={isLoading} onSubmit={runResearch} />
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_390px]">
-        <div className="grid gap-6">
+      <div className="mx-auto grid max-w-7xl gap-5 px-6 py-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_372px]">
+        <div className="grid gap-5">
           {error && (
-            <section className="rounded-lg border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100">
+            <section className="flex items-center gap-3 rounded-lg border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-sm text-red-200">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-red-400/30 bg-red-400/15">
+                <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+              </span>
               {error}
             </section>
           )}
@@ -192,7 +184,7 @@ export function ResearchWorkspace() {
           <ResearchBrief session={session} />
         </div>
 
-        <div className="grid content-start gap-6 lg:sticky lg:top-6">
+        <div className="grid content-start gap-5 lg:sticky lg:top-6">
           <AgentActivityPanel
             agents={visibleAgents}
             coverage={session?.finalAnswer.coverage}

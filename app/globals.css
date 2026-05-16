@@ -21,14 +21,14 @@ body {
   min-height: 100%;
   margin: 0;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
-    linear-gradient(135deg, rgba(124, 247, 212, 0.14), transparent 34%),
-    linear-gradient(230deg, rgba(255, 184, 107, 0.12), transparent 36%),
+    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(124, 247, 212, 0.07), transparent 42%),
+    linear-gradient(225deg, rgba(255, 184, 107, 0.06), transparent 42%),
     var(--background);
   background-size:
-    48px 48px,
-    48px 48px,
+    56px 56px,
+    56px 56px,
     auto,
     auto,
     auto;
@@ -43,7 +43,7 @@ body::before {
   z-index: 0;
   content: "";
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
-  opacity: 0.28;
+  opacity: 0.2;
   mix-blend-mode: soft-light;
 }
 
@@ -53,17 +53,17 @@ a {
 }
 
 ::selection {
-  background: rgba(124, 247, 212, 0.25);
+  background: rgba(124, 247, 212, 0.22);
   color: #ffffff;
 }
 
 .workspace-scrollbar {
-  scrollbar-color: rgba(124, 247, 212, 0.42) transparent;
+  scrollbar-color: rgba(124, 247, 212, 0.25) transparent;
   scrollbar-width: thin;
 }
 
 .workspace-scrollbar::-webkit-scrollbar {
-  width: 10px;
+  width: 4px;
 }
 
 .workspace-scrollbar::-webkit-scrollbar-track {
@@ -71,10 +71,8 @@ a {
 }
 
 .workspace-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(124, 247, 212, 0.28);
-  border: 3px solid transparent;
+  background: rgba(124, 247, 212, 0.2);
   border-radius: 999px;
-  background-clip: padding-box;
 }
 
 @keyframes scan {
@@ -90,6 +88,42 @@ a {
   position: absolute;
   inset: 0;
   content: "";
-  background: linear-gradient(90deg, transparent, rgba(124, 247, 212, 0.14), transparent);
-  animation: scan 2.2s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(124, 247, 212, 0.09), transparent);
+  animation: scan 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -600px 0;
+  }
+  100% {
+    background-position: 600px 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.085) 120px,
+    rgba(255, 255, 255, 0.04) 240px
+  );
+  background-size: 600px 100%;
+  animation: shimmer 1.9s ease-in-out infinite;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Loader2, Sparkles } from "lucide-react";
-import { FormEvent, useState } from "react";
+import React, { FormEvent, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ResearchInputProps {
@@ -64,52 +64,91 @@ export function ResearchInput({ isLoading, onSubmit }: ResearchInputProps) {
     rotateSamples();
   }
 
+  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && query.trim() && !isLoading) {
+      event.preventDefault();
+      onSubmit(query.trim());
+      rotateSamples();
+    }
+  }
+
   return (
-    <section className="border-b border-white/10 bg-carbon/70 px-4 py-4 shadow-insetLine backdrop-blur md:px-6">
-      <form onSubmit={handleSubmit} className="mx-auto max-w-6xl">
-        <div className="grid gap-3">
-          <label htmlFor="research-query" className="text-sm font-medium text-fog">
-            Research question
-          </label>
-          <div className="relative overflow-hidden rounded-lg border border-white/10 bg-white/[0.045] shadow-command">
+    <section className="relative border-b border-white/[0.06] bg-black/10 px-6 py-7 backdrop-blur-sm md:px-8">
+      <form onSubmit={handleSubmit} className="mx-auto max-w-7xl">
+        {/* Command surface */}
+        <div className="group relative">
+          {/* Focus glow */}
+          <div className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-signal/20 via-violet/10 to-ember/15 opacity-0 transition-opacity duration-500 group-focus-within:opacity-100" />
+
+          <div className="relative overflow-hidden rounded-2xl border border-white/[0.09] bg-graphite shadow-command">
+            {/* Label bar */}
+            <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-5 py-2.5">
+              <div
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full transition-all duration-300",
+                  isLoading ? "animate-pulse bg-ember" : "bg-signal",
+                )}
+              />
+              <span className="font-mono text-[11px] uppercase tracking-widest text-white/25">
+                {isLoading ? "Researching..." : "Research query"}
+              </span>
+            </div>
+
+            {/* Textarea */}
             <textarea
               id="research-query"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Ask for a cited research brief, market map, diligence memo, technical comparison..."
-              className="min-h-[112px] w-full resize-none bg-transparent px-4 py-4 pr-16 text-base leading-7 text-white outline-none placeholder:text-white/30"
+              onKeyDown={handleKeyDown}
+              placeholder="Ask anything — market analysis, technical comparisons, diligence memos..."
+              className="min-h-[104px] w-full resize-none bg-transparent px-5 py-4 text-base leading-7 text-white outline-none placeholder:text-white/[0.2]"
               disabled={isLoading}
             />
-            <button
-              type="submit"
-              disabled={isLoading || !query.trim()}
-              className={cn(
-                "absolute bottom-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-signal text-ink transition hover:bg-white disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/40",
-                isLoading && "bg-white/10 text-white/50",
-              )}
-              aria-label="Run research"
-              title="Run research"
-            >
-              {isLoading ? (
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-            {visibleSamples.map((sample) => (
+
+            {/* Action bar */}
+            <div className="flex items-center justify-between border-t border-white/[0.06] px-5 py-2.5">
+              <span className="font-mono text-[11px] text-white/20">
+                {isLoading ? "running 4 parallel agents..." : "↵ to research · shift+↵ for newline"}
+              </span>
               <button
-                key={sample}
-                type="button"
-                onClick={() => handleSampleClick(sample)}
-                disabled={isLoading}
-                className="flex min-h-[58px] w-full items-start gap-2 rounded-md border border-white/10 bg-white/[0.035] px-3 py-2.5 text-left text-xs leading-5 text-white/70 transition hover:border-signal/40 hover:bg-white/[0.055] hover:text-white disabled:cursor-not-allowed disabled:opacity-45"
+                type="submit"
+                disabled={isLoading || !query.trim()}
+                className={cn(
+                  "inline-flex h-8 items-center gap-2 rounded-lg border px-3.5 font-mono text-[11px] font-medium tracking-wide transition-all duration-200",
+                  query.trim() && !isLoading
+                    ? "border-signal/30 bg-signal/15 text-signal hover:border-signal hover:bg-signal hover:text-ink"
+                    : "cursor-not-allowed border-white/[0.07] bg-white/[0.03] text-white/25",
+                )}
+                aria-label="Run research"
+                title="Run research"
               >
-                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ember" aria-hidden="true" />
-                <span className="min-w-0 break-words">{sample}</span>
+                {isLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {isLoading ? "Running" : "Run"}
               </button>
-            ))}
+            </div>
+
+            {/* Sample query chips — inside the card so width is identical */}
+            <div className="flex items-center gap-2 border-t border-white/[0.04] px-5 py-2.5">
+              <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-white/20">
+                Try:
+              </span>
+              {visibleSamples.map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => handleSampleClick(sample)}
+                  disabled={isLoading}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.025] px-3 py-1.5 text-xs text-white/45 transition-all duration-200 hover:border-signal/25 hover:bg-signal/[0.06] hover:text-white/75 disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <Sparkles className="h-2.5 w-2.5 shrink-0 text-ember" aria-hidden="true" />
+                  <span className="truncate">{sample}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </form>
