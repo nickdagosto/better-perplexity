@@ -168,7 +168,7 @@ export function ResearchWorkspace() {
         </div>
       </header>
 
-      <ResearchInput isLoading={isLoading} onSubmit={runResearch} />
+      <ResearchInput isLoading={isLoading} onSubmit={runResearch} submittedQuery={session?.query} />
 
       <div className="mx-auto grid max-w-7xl gap-5 px-6 py-6 md:px-8 lg:grid-cols-[minmax(0,1fr)_372px]">
         <div className="grid gap-5">

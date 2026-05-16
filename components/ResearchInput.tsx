@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowUpRight, Loader2, Sparkles } from "lucide-react";
-import React, { FormEvent, useState } from "react";
+import { ArrowUpRight, Loader2, Pencil, RotateCcw, Sparkles } from "lucide-react";
+import React, { FormEvent, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ResearchInputProps {
   isLoading: boolean;
   onSubmit: (query: string) => void;
+  submittedQuery?: string;
 }
 
 const sampleQueries = [
@@ -35,12 +36,19 @@ const sampleQueries = [
 
 const visibleSampleCount = 3;
 
-export function ResearchInput({ isLoading, onSubmit }: ResearchInputProps) {
+export function ResearchInput({ isLoading, onSubmit, submittedQuery }: ResearchInputProps) {
   const [query, setQuery] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
   const [sampleOffset, setSampleOffset] = useState(0);
   const visibleSamples = Array.from({ length: visibleSampleCount }, (_, index) => {
     return sampleQueries[(sampleOffset + index) % sampleQueries.length];
   });
+
+  useEffect(() => {
+    if (isLoading) {
+      setIsEditing(false);
+    }
+  }, [isLoading]);
 
   function rotateSamples() {
     setSampleOffset((currentOffset) => {
@@ -70,6 +78,41 @@ export function ResearchInput({ isLoading, onSubmit }: ResearchInputProps) {
       onSubmit(query.trim());
       rotateSamples();
     }
+  }
+
+  // Collapsed "current query" bar shown after a successful submission
+  if (submittedQuery && !isLoading && !isEditing) {
+    return (
+      <section className="relative border-b border-white/[0.06] bg-black/10 px-6 py-3 backdrop-blur-sm md:px-8">
+        <div className="mx-auto flex max-w-7xl items-center gap-3">
+          <div className="flex flex-1 items-center gap-3 overflow-hidden rounded-xl border border-white/[0.08] bg-graphite px-4 py-2.5">
+            <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
+            <p className="flex-1 truncate text-sm text-white/70">{submittedQuery}</p>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery(submittedQuery);
+                  setIsEditing(true);
+                }}
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.04] px-2.5 font-mono text-[11px] text-white/45 transition hover:border-white/20 hover:text-white/70"
+              >
+                <Pencil className="h-3 w-3" aria-hidden="true" />
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => onSubmit(submittedQuery)}
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-signal/25 bg-signal/[0.08] px-2.5 font-mono text-[11px] text-signal transition hover:border-signal hover:bg-signal hover:text-ink"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                Rerun
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -103,6 +146,7 @@ export function ResearchInput({ isLoading, onSubmit }: ResearchInputProps) {
               placeholder="Ask anything — market analysis, technical comparisons, diligence memos..."
               className="min-h-[104px] w-full resize-none bg-transparent px-5 py-4 text-base leading-7 text-white outline-none placeholder:text-white/[0.2]"
               disabled={isLoading}
+              autoFocus={isEditing}
             />
 
             {/* Action bar */}
@@ -131,7 +175,7 @@ export function ResearchInput({ isLoading, onSubmit }: ResearchInputProps) {
               </button>
             </div>
 
-            {/* Sample query chips — inside the card so width is identical */}
+            {/* Sample query chips */}
             <div className="flex items-center gap-2 border-t border-white/[0.04] px-5 py-2.5">
               <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-white/20">
                 Try:

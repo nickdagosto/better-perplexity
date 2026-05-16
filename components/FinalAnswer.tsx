@@ -21,10 +21,16 @@ interface FinalAnswerProps {
 
 const CIRCUM = 2 * Math.PI * 24;
 
+function getConfidenceDetail(score: number): string {
+  if (score >= 0.82) return "Strong source coverage with minimal disagreements";
+  if (score >= 0.62) return "Moderate confidence — good coverage, some market uncertainty";
+  return "Limited sources or notable contradictions detected";
+}
+
 function LoadingAnswer() {
   return (
-    <section className="overflow-hidden rounded-lg border border-white/[0.07] bg-white/[0.025]">
-      <div className="border-b border-white/[0.06] bg-black/15 p-6">
+    <section className="overflow-hidden rounded-lg border border-white/[0.07] bg-white/[0.04]">
+      <div className="border-b border-white/[0.06] bg-black/[0.12] p-6">
         <div className="flex items-start justify-between gap-6">
           <div className="flex-1 grid gap-3">
             <div className="h-5 w-40 rounded-full shimmer" />
@@ -91,7 +97,7 @@ function MetricTile({
   detail: string;
 }) {
   return (
-    <div className="grid gap-2 rounded-lg border border-white/[0.06] bg-black/20 p-4">
+    <div className="grid gap-2 rounded-lg border border-white/[0.06] bg-black/[0.12] p-4">
       <div className="flex items-center gap-1.5 text-[11px] text-white/40">
         <Icon className="h-3.5 w-3.5 text-ember/70" aria-hidden="true" />
         {label}
@@ -104,7 +110,7 @@ function MetricTile({
 
 function FindingCard({ item, index }: { item: string; index: number }) {
   return (
-    <div className="flex gap-4 rounded-lg border border-white/[0.06] bg-black/15 p-4">
+    <div className="flex gap-4 rounded-lg border border-white/[0.06] bg-black/[0.08] p-4">
       <div className="shrink-0 pt-0.5">
         <span className="flex h-6 w-6 items-center justify-center rounded-md border border-signal/25 bg-signal/[0.08] font-mono text-[11px] font-bold text-signal">
           {String(index + 1).padStart(2, "0")}
@@ -134,9 +140,9 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
   const providerCount = new Set(finalAnswer.citations.map((citation) => citation.provider)).size;
 
   return (
-    <article className="overflow-hidden rounded-lg border border-white/[0.07] bg-white/[0.025] fade-in-up">
+    <article className="overflow-hidden rounded-lg border border-white/[0.07] bg-white/[0.04] fade-in-up">
       {/* Header */}
-      <header className="border-b border-white/[0.06] bg-black/20 p-6 md:p-7">
+      <header className="border-b border-white/[0.06] bg-black/[0.12] p-6 md:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex-1 grid gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -148,14 +154,9 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
                 {session.mode.toUpperCase()} MODE
               </span>
             </div>
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-white/30">
-                Research question
-              </p>
-              <h1 className="mt-1.5 max-w-3xl text-2xl font-semibold leading-snug text-white md:text-3xl">
-                {session.query}
-              </h1>
-            </div>
+            <h1 className="max-w-3xl text-2xl font-semibold leading-snug text-white md:text-3xl">
+              {session.query}
+            </h1>
             <p className="font-mono text-[11px] text-white/35">
               {(session.elapsedMs / 1000).toFixed(1)}s &middot; {session.agents.length} agents &middot;{" "}
               {finalAnswer.citations.length} citations
@@ -200,17 +201,24 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
               </div>
             </div>
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-white/30">
-                Confidence
-              </p>
-              <p className="mt-0.5 text-sm font-semibold text-white">{confidenceLabel}</p>
+              <p className="text-sm font-semibold text-white">{confidenceLabel}</p>
               <p className="mt-1 max-w-[148px] text-[11px] leading-4 text-white/40">
-                Coverage · contradiction check · synthesis
+                {getConfidenceDetail(finalAnswer.confidenceScore)}
               </p>
             </div>
           </div>
         </div>
       </header>
+
+      {/* Executive summary — promoted above the fold */}
+      <section className="grid gap-3 border-b border-white/[0.06] px-6 py-5 md:px-7">
+        <h2 className="text-base font-semibold text-white">Executive Summary</h2>
+        <div className="grid gap-2.5">
+          {finalAnswer.executiveSummary.map((item, index) => (
+            <FindingCard key={item} item={item} index={index} />
+          ))}
+        </div>
+      </section>
 
       {/* Metric tiles */}
       <section className="grid gap-3 border-b border-white/[0.06] p-6 md:grid-cols-3 md:p-7">
@@ -222,7 +230,7 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
         />
         <MetricTile
           icon={Link2}
-          label="Citation base"
+          label="Source count"
           value={String(finalAnswer.citations.length)}
           detail={`${providerCount} provider${providerCount === 1 ? "" : "s"} represented`}
         />
@@ -235,23 +243,8 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
       </section>
 
       <div className="grid gap-7 p-6 md:p-7">
-        {/* Executive summary */}
-        <section className="grid gap-3">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-signal/55">
-              Executive summary
-            </p>
-            <h2 className="mt-0.5 text-base font-semibold text-white">Decision-ready readout</h2>
-          </div>
-          <div className="grid gap-2.5">
-            {finalAnswer.executiveSummary.map((item, index) => (
-              <FindingCard key={item} item={item} index={index} />
-            ))}
-          </div>
-        </section>
-
         {/* Analysis memo */}
-        <section className="rounded-lg border border-white/[0.06] bg-black/15">
+        <section className="rounded-lg border border-white/[0.06] bg-black/[0.08]">
           <div className="flex items-center gap-2.5 border-b border-white/[0.06] px-5 py-3.5">
             <FileText className="h-4 w-4 text-signal/70" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-white">Analysis Memo</h2>
@@ -266,12 +259,7 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
         {/* Citations */}
         <section className="grid gap-3">
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-violet/55">
-                Citations
-              </p>
-              <h2 className="mt-0.5 text-base font-semibold text-white">Source trail</h2>
-            </div>
+            <h2 className="text-base font-semibold text-white">Citations</h2>
             <span className="rounded-md border border-white/[0.07] bg-black/20 px-2.5 py-1 font-mono text-[11px] text-white/40">
               {finalAnswer.citations.length} refs
             </span>
@@ -283,7 +271,7 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
                 href={citation.url}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex items-center gap-3 rounded-lg border border-white/[0.06] bg-black/15 px-3.5 py-2.5 text-sm text-white/60 transition hover:border-signal/25 hover:text-white"
+                className="group flex items-center gap-3 rounded-lg border border-white/[0.06] bg-black/[0.08] px-3.5 py-2.5 text-sm text-white/60 transition hover:border-signal/25 hover:text-white"
               >
                 <span className="shrink-0 rounded border border-signal/20 bg-signal/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-signal">
                   [{index + 1}]
@@ -308,7 +296,7 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
 
         {/* Change drivers + disagreements */}
         <section className="grid gap-3 md:grid-cols-2">
-          <div className="grid content-start gap-3 rounded-lg border border-white/[0.06] bg-black/15 p-4">
+          <div className="grid content-start gap-3 rounded-lg border border-white/[0.06] bg-black/[0.08] p-4">
             <div className="flex items-center gap-2">
               <CircleHelp className="h-3.5 w-3.5 text-ember/70" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-white">What Could Change This?</h2>
@@ -321,7 +309,7 @@ export function FinalAnswer({ session, isLoading }: FinalAnswerProps) {
               ))}
             </ul>
           </div>
-          <div className="grid content-start gap-3 rounded-lg border border-white/[0.06] bg-black/15 p-4">
+          <div className="grid content-start gap-3 rounded-lg border border-white/[0.06] bg-black/[0.08] p-4">
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-3.5 w-3.5 text-violet/70" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-white">Disagreements</h2>
