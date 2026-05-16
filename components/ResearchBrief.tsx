@@ -24,15 +24,13 @@ export function ResearchBrief({ session }: ResearchBriefProps) {
   }
 
   return (
-    <section className="grid gap-4 rounded-lg border border-white/10 bg-white/[0.035] p-5 shadow-insetLine md:p-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-black/25">
-            <FileDown className="h-5 w-5 text-ember" aria-hidden="true" />
-          </div>
+    <section className="overflow-hidden rounded-lg border border-white/[0.07] bg-white/[0.025]">
+      <div className="flex items-center justify-between border-b border-white/[0.06] bg-black/15 px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <FileDown className="h-4 w-4 text-ember/70" aria-hidden="true" />
           <div>
-            <p className="text-xs font-medium uppercase text-ember">Export</p>
-            <h2 className="text-lg font-semibold text-white">Research Brief</h2>
+            <span className="text-[11px] text-white/35">Export · </span>
+            <span className="text-[11px] font-semibold text-white/70">Research Brief</span>
           </div>
         </div>
         <button
@@ -40,22 +38,23 @@ export function ResearchBrief({ session }: ResearchBriefProps) {
           onClick={copyBrief}
           disabled={!brief}
           className={cn(
-            "inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-4 py-2 text-sm text-white transition hover:border-signal/40 hover:bg-signal hover:text-ink disabled:cursor-not-allowed disabled:opacity-40",
-            copied && "border-signal/40 bg-signal text-ink",
+            "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-[11px] font-medium transition-all duration-200",
+            "border-white/[0.08] bg-white/[0.03] text-white/40 hover:border-signal/25 hover:bg-signal/[0.07] hover:text-signal",
+            "disabled:cursor-not-allowed disabled:opacity-30",
+            copied && "border-signal/25 bg-signal/[0.08] text-signal",
           )}
         >
           {copied ? (
-            <Check className="h-4 w-4" aria-hidden="true" />
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <Clipboard className="h-4 w-4" aria-hidden="true" />
+            <Clipboard className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          {copied ? "Copied" : "Copy brief"}
+          {copied ? "Copied!" : "Copy brief"}
         </button>
       </div>
 
-      <pre className="max-h-[340px] overflow-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-black/25 p-4 font-mono text-xs leading-6 text-white/60 workspace-scrollbar">
-        {brief ||
-          "The exportable markdown brief will appear here after a research session completes."}
+      <pre className="max-h-[280px] overflow-auto whitespace-pre-wrap p-5 font-mono text-xs leading-6 text-white/45 workspace-scrollbar">
+        {brief || "The exportable markdown brief will appear here after a research session completes."}
       </pre>
     </section>
   );
