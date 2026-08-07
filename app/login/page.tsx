@@ -1,41 +1,67 @@
 "use client";
 
 import { BrainCircuit, Lock } from "lucide-react";
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import { FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
-export default function LoginPage() {
+function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const autoSubmitted = useRef(false);
+
+  const submitPassword = useCallback(
+    async (value: string) => {
+      if (!value) return;
+
+      setError(null);
+      setIsLoading(true);
+
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: value }),
+        });
+
+        if (!response.ok) {
+          const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+          setError(payload?.error ?? "Incorrect password.");
+          return;
+        }
+
+        router.replace("/");
+      } catch {
+        setError("Something went wrong. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [router]
+  );
+
+  // Supports linking in with `?password=...` (e.g. from a portfolio site) so visitors
+  // land straight in the app instead of typing the password by hand.
+  useEffect(() => {
+    if (autoSubmitted.current) return;
+    const fromQuery = searchParams.get("password");
+    if (!fromQuery) return;
+    autoSubmitted.current = true;
+
+    // Drop the password out of the visible URL/history immediately, before submitting,
+    // so it doesn't linger in the address bar any longer than necessary.
+    window.history.replaceState(null, "", "/login");
+
+    setPassword(fromQuery);
+    void submitPassword(fromQuery);
+  }, [searchParams, submitPassword]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!password || isLoading) return;
-
-    setError(null);
-    setIsLoading(true);
-
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(payload?.error ?? "Incorrect password.");
-        return;
-      }
-
-      router.replace("/");
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+    void submitPassword(password);
   }
 
   return (
@@ -84,5 +110,13 @@ export default function LoginPage() {
         </form>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }
