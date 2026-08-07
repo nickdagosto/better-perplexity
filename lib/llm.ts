@@ -78,25 +78,33 @@ export async function generateJson<T>({
     };
   }
 
-  const body = JSON.stringify({
-    model: process.env.OPENAI_MODEL ?? "gpt-5.6-luna",
-    temperature,
-    input: [
-      {
-        role: "system",
-        content: [
-          {
-            type: "input_text",
-            text: `${system}\nReturn only valid JSON. Do not include markdown fences or commentary.`,
-          },
-        ],
-      },
-      {
-        role: "user",
-        content: [{ type: "input_text", text: prompt }],
-      },
-    ],
-  });
+  const model = process.env.OPENAI_MODEL ?? "gpt-5.6-luna";
+
+  function buildBody(includeTemperature: boolean) {
+    return JSON.stringify({
+      model,
+      ...(includeTemperature ? { temperature } : {}),
+      input: [
+        {
+          role: "system",
+          content: [
+            {
+              type: "input_text",
+              text: `${system}\nReturn only valid JSON. Do not include markdown fences or commentary.`,
+            },
+          ],
+        },
+        {
+          role: "user",
+          content: [{ type: "input_text", text: prompt }],
+        },
+      ],
+    });
+  }
+
+  // Reasoning-style models (e.g. o1/o3, gpt-5.6-luna) reject the `temperature`
+  // parameter outright. Detected lazily on first failure so normal models are unaffected.
+  let includeTemperature = true;
 
   for (let attempt = 0; attempt <= 2; attempt++) {
     const controller = new AbortController();
@@ -106,7 +114,7 @@ export async function generateJson<T>({
       const response = await fetch(OPENAI_RESPONSES_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body,
+        body: buildBody(includeTemperature),
         signal: controller.signal,
       });
 
@@ -125,6 +133,18 @@ export async function generateJson<T>({
 
       if (!response.ok) {
         const errorText = await response.text();
+
+        if (
+          includeTemperature &&
+          response.status === 400 &&
+          errorText.includes("'temperature' is not supported") &&
+          attempt < 2
+        ) {
+          includeTemperature = false;
+          clearTimeout(timeoutId);
+          continue;
+        }
+
         return {
           data: fallback,
           mode: "degraded",
